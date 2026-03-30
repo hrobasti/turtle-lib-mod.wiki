@@ -1,5 +1,3 @@
-# turtle-lib-mod Wiki Home 🏡
-
 Use this page as the index for all TurtleLib documentation.
 The `wiki/` directory is the canonical documentation source for this mod.
 
