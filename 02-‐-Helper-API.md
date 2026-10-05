@@ -1,8 +1,11 @@
+# Turtle Lib Helper API
+
 This document describes the shared helper API for **Fabric** and **NeoForge**.
 
 ## Loader equivalence
 
-The following classes exist in both modules with identical package names:
+The following classes are provided by the shared `core` module and bundled into both
+loader jars, with identical package names on Fabric and NeoForge:
 
 - `com.github.hrobasti.turtlelib.LangLoader.LangLoader`
 - `com.github.hrobasti.turtlelib.MessageService.MessageService`

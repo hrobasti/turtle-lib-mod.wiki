@@ -1,9 +1,11 @@
+# Getting Started 🌿
+
 A compact checklist for integrating turtle-lib-mod into mod projects.
 
 ## 1) Tooling requirements
 
 - JDK depends on target Minecraft/matrix (`java_language_version`)
-- current mapping: Java 25 for `26.1.1`
+- current mapping: Java 25 for `26.2`
 - source of truth: `config/matrix-targets.json` (`java` field)
 
 ## 2) Build and test
@@ -12,10 +14,10 @@ From TurtleLib repository root:
 
 - `./gradlew testTurtleLib`
 
-Optional (if you are in a monorepo workspace with root orchestration):
+All library code and tests live in the shared core module, so the equivalent
+direct invocation is:
 
-- `./gradlew -p mods/turtle-lib-mod/fabric test`
-- `./gradlew -p mods/turtle-lib-mod/neoforge test`
+- `./gradlew :turtlelib-core:test`
 
 ## 3) Add dependency in consumer mod
 

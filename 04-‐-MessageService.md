@@ -1,3 +1,5 @@
+# MessageService 💬
+
 `MessageService` provides localized output rendering on top of `LangLoader`.
 
 ## Purpose

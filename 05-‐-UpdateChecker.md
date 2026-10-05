@@ -1,3 +1,5 @@
+# UpdateChecker 🔔
+
 `UpdateChecker` performs provider-based release checks for mod updates.
 
 ## Package
