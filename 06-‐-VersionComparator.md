@@ -4,7 +4,7 @@
 
 ## Package
 
-- `com.github.hrobasti.turtlelib.VersionComparator.VersionComparator`
+- `net.kroet.turtlelib.VersionComparator.VersionComparator`
 
 ## Purpose
 

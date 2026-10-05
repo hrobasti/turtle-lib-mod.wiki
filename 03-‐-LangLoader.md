@@ -11,7 +11,7 @@
 
 ## Package
 
-- `com.github.hrobasti.turtlelib.LangLoader.LangLoader`
+- `net.kroet.turtlelib.LangLoader.LangLoader`
 
 ## Key methods
 

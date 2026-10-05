@@ -11,7 +11,7 @@
 
 ## Package
 
-- `com.github.hrobasti.turtlelib.MessageService.MessageService`
+- `net.kroet.turtlelib.MessageService.MessageService`
 
 ## Typical usage
 

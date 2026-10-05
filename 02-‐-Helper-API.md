@@ -7,13 +7,13 @@ This document describes the shared helper API for **Fabric** and **NeoForge**.
 The following classes are provided by the shared `core` module and bundled into both
 loader jars, with identical package names on Fabric and NeoForge:
 
-- `com.github.hrobasti.turtlelib.LangLoader.LangLoader`
-- `com.github.hrobasti.turtlelib.MessageService.MessageService`
-- `com.github.hrobasti.turtlelib.UpdateChecker.UpdateChecker`
-- `com.github.hrobasti.turtlelib.UpdateChecker.UpdateResult`
-- `com.github.hrobasti.turtlelib.UpdateChecker.UpdatePlatform`
-- `com.github.hrobasti.turtlelib.UpdateChecker.UpdateReleaseChannel`
-- `com.github.hrobasti.turtlelib.VersionComparator.VersionComparator`
+- `net.kroet.turtlelib.LangLoader.LangLoader`
+- `net.kroet.turtlelib.MessageService.MessageService`
+- `net.kroet.turtlelib.UpdateChecker.UpdateChecker`
+- `net.kroet.turtlelib.UpdateChecker.UpdateResult`
+- `net.kroet.turtlelib.UpdateChecker.UpdatePlatform`
+- `net.kroet.turtlelib.UpdateChecker.UpdateReleaseChannel`
+- `net.kroet.turtlelib.VersionComparator.VersionComparator`
 
 This allows consumer mods (for example PermaClicker) to keep feature logic mostly loader-neutral.
 
@@ -23,7 +23,7 @@ This allows consumer mods (for example PermaClicker) to keep feature logic mostl
 
 Path:
 
-- `.../src/main/java/com/github/hrobasti/turtlelib/VersionComparator/VersionComparator.java`
+- `.../src/main/java/net/kroet/turtlelib/VersionComparator/VersionComparator.java`
 
 ### Public API
 
@@ -51,7 +51,7 @@ boolean update = VersionComparator.isGreater("1.4.0", "1.3.9");
 
 Path:
 
-- `.../src/main/java/com/github/hrobasti/turtlelib/UpdateChecker/UpdateChecker.java`
+- `.../src/main/java/net/kroet/turtlelib/UpdateChecker/UpdateChecker.java`
 
 ### Purpose (UpdateChecker)
 
@@ -145,7 +145,7 @@ if (result.hasUpdate()) {
 
 Path:
 
-- `.../src/main/java/com/github/hrobasti/turtlelib/LangLoader/LangLoader.java`
+- `.../src/main/java/net/kroet/turtlelib/LangLoader/LangLoader.java`
 
 ### Purpose (LangLoader)
 
@@ -191,7 +191,7 @@ String text = messages.getProperty("permaclicker.update.available", "Update avai
 
 Path:
 
-- `.../src/main/java/com/github/hrobasti/turtlelib/MessageService/MessageService.java`
+- `.../src/main/java/net/kroet/turtlelib/MessageService/MessageService.java`
 
 ### Purpose (MessageService)
 

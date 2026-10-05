@@ -4,7 +4,7 @@
 
 ## Package
 
-- `com.github.hrobasti.turtlelib.UpdateChecker.UpdateChecker`
+- `net.kroet.turtlelib.UpdateChecker.UpdateChecker`
 
 ## Purpose
 
