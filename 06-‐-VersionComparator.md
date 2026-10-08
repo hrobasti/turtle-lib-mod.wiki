@@ -22,6 +22,8 @@
 - numeric segments are compared segment-by-segment
 - release is newer than pre-release
 - prerelease rank: `alpha < beta < rc < release`
+- pre-release numbers count, also after a separator (`beta.2 > beta.1`)
+- a leading `v` and build metadata after `+` are ignored
 
 ## Recommended usage
 

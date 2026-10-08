@@ -63,27 +63,20 @@ dependencies {
 
 ## 4) Use helpers through facades (recommended)
 
-For feature mods, keep turtle-lib usage behind facades:
+For feature mods, keep TurtleLib usage behind small facades in a loader-neutral module:
 
-- locale via `LangLoader`
-- message rendering via `MessageService`
 - update checks via `UpdateChecker`
 - version checks via `VersionComparator`
 
-## 5) Keep locale files consistent
+Translate player-facing text with Minecraft's own lang files (`assets/<modid>/lang/*.json` with `Component.translatable`); TurtleLib has no translation system.
 
-Bundle locale files as:
-
-- `lang/en_US.properties`
-- `lang/de_DE.properties`
-
-`LangLoader` handles normalization and fallback behavior.
-
-## 6) Migrating from 1.x to 2.0
+## 5) Migrating from 1.x to 2.0
 
 TurtleLib 2.0.0 changes the Java packages and the license:
 
 - Packages moved from `com.github.hrobasti.turtlelib.*` to `net.kroet.turtlelib.*` (class names are unchanged). Update your imports.
 - This is **binary-incompatible**: mods compiled against TurtleLib 1.x fail with TurtleLib 2.x and vice versa. Raise your minimum TurtleLib version to `2.0.0` and release your mod together with it.
 - License changed from Apache-2.0 to MIT.
+- `LangLoader` and `MessageService` were removed; use Minecraft's lang files instead.
+- `UpdateChecker` has one constructor with release channel, Minecraft version and loader; see [Helper API, section 2](02-‐-Helper-API#2-updatechecker).
 - The mod id `turtlelib` is unchanged.

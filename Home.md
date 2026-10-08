@@ -5,9 +5,7 @@ This GitHub wiki is the canonical documentation source for this mod.
 
 - **Getting Started** – build, test, and integrate turtle-lib-mod in Fabric/NeoForge consumer mods.
 - **Helper API** – complete API overview with loader-equivalent classes and usage examples.
-- **Update Checker** – provider-based update polling and channel filtering (Stable/Beta/Alpha).
+- **Update Checker** – update check against Modrinth and CurseForge (via CFWidget), filtered by channel, loader and Minecraft version.
 - **Version Comparator** – deterministic semantic/pre-release comparison.
-- **LangLoader** – locale discovery, sync, and fallback loading for `lang/*.properties`.
-- **MessageService** – localized message rendering with prefix + placeholder support.
 
 Start with **Getting Started**, then jump to the helper-specific article you need.

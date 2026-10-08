@@ -7,12 +7,12 @@ This document describes the shared helper API for **Fabric** and **NeoForge**.
 The following classes are provided by the shared `core` module and bundled into both
 loader jars, with identical package names on Fabric and NeoForge:
 
-- `net.kroet.turtlelib.LangLoader.LangLoader`
-- `net.kroet.turtlelib.MessageService.MessageService`
 - `net.kroet.turtlelib.UpdateChecker.UpdateChecker`
 - `net.kroet.turtlelib.UpdateChecker.UpdateResult`
 - `net.kroet.turtlelib.UpdateChecker.UpdatePlatform`
 - `net.kroet.turtlelib.UpdateChecker.UpdateReleaseChannel`
+- `net.kroet.turtlelib.UpdateChecker.UpdateLoader`
+- `net.kroet.turtlelib.UpdateChecker.UpdateRelease`
 - `net.kroet.turtlelib.VersionComparator.VersionComparator`
 
 This allows consumer mods (for example PermaClicker) to keep feature logic mostly loader-neutral.
@@ -38,6 +38,8 @@ Path:
 4. Numeric suffixes for pre-releases are considered (`beta10 > beta2`).
 5. Letter suffixes on main segments are supported (`1.2.0b > 1.2.0a > 1.2.0`).
 6. Dot qualifiers are accepted (`1.2.0.rc1`, `1.2.0.beta2`).
+7. Pre-release numbers after a separator count too (`2.0.0-beta.2 > 2.0.0-beta.1`).
+8. A leading `v` and build metadata after `+` are ignored (`v2.0.0 == 2.0.0+26.3 == 2.0.0`).
 
 ### Example (VersionComparator)
 
@@ -55,27 +57,14 @@ Path:
 
 ### Purpose (UpdateChecker)
 
-Loader-neutral update check for:
+Loader-neutral update check against:
 
-- Modrinth
-- CurseForge (CFWidget API)
+- Modrinth (official API, `api.modrinth.com`)
+- CurseForge via CFWidget (`api.cfwidget.com`, an unofficial third-party service that mirrors CurseForge data)
 
-### Constructors
+`check(...)` performs **blocking** network requests. Call it from a background thread, never from the game's main thread.
 
-```java
-new UpdateChecker(userAgent, modrinthProjectId, curseforgeProjectId)
-```
-
-```java
-new UpdateChecker(
-    userAgent,
-    modrinthProjectId,
-    curseforgeProjectId,
-    includePrereleases,
-    filterByMinecraftVersion,
-    minecraftVersion
-)
-```
+### Constructor
 
 ```java
 new UpdateChecker(
@@ -83,137 +72,60 @@ new UpdateChecker(
     modrinthProjectId,
     curseforgeProjectId,
     UpdateReleaseChannel.BETA,
-    filterByMinecraftVersion,
-    minecraftVersion
+    minecraftVersion,
+    UpdateLoader.FABRIC
 )
 ```
 
 ### Parameters
 
-- `userAgent`: HTTP user agent for API requests.
-- `modrinthProjectId`: Modrinth slug/project ID.
-- `curseforgeProjectId`: CurseForge project ID for CFWidget.
-- `includePrereleases`: if `false`, alpha/beta/rc versions are filtered where possible.
-- `releaseChannel`: explicit release channel (`STABLE`, `BETA`, `ALPHA`).
-- `filterByMinecraftVersion`: if `true`, provider results are filtered by MC version.
-- `minecraftVersion`: target MC version (for example `1.21.11`; suffixes like `-forge` are normalized).
+- `userAgent`: identifying HTTP user agent, e.g. `MyMod/1.0.0 (+https://example.com)` (Modrinth requires one).
+- `modrinthProjectId`: Modrinth slug or project ID; `null`/blank skips Modrinth.
+- `curseforgeProjectId`: **numeric** CurseForge project ID; `null`/blank skips CurseForge. CFWidget slug paths can answer with a cached 404.
+- `releaseChannel`: `STABLE` (releases), `BETA` (releases + betas, default for `null`), `ALPHA` (everything).
+- `minecraftVersion`: exact Minecraft version a release must support (e.g. `26.3`; use `WorldVersion.name()`).
+- `loader`: `UpdateLoader.FABRIC` or `UpdateLoader.NEOFORGE`; only releases for this loader count. `null` disables the loader filter.
 
-### Main method
+### What is queried
 
-- `UpdateResult check(String currentVersion)`
-
-Flow:
-
-1. Load latest versions per provider.
-2. Compare against `currentVersion` with `VersionComparator`.
-3. Return the greatest newer version found as `latestVersion`.
+- Modrinth: `/v2/project/<id>/version`, filtered by the server with `loaders` and `game_versions`, then by channel.
+- CurseForge: `api.cfwidget.com/<id>`; the file list is filtered by file type (channel), loader tag and Minecraft version. The mod version is read from the file name (first `x.y.z`, e.g. `MyMod_2.0.0_MC-26-3_FABRIC_0-19-5.jar`), so keep the file name as the CurseForge display name.
+- Each request has a 10-second limit and a 4 MB size cap. A failing platform never prevents the other from being evaluated.
 
 ### Result object
 
 `UpdateResult` contains:
 
 - `currentVersion`
-- `latestVersion`
-- `providerVersions` (`Map<UpdatePlatform, String>`)
+- `latestVersion`: the greatest version newer than `currentVersion`, or `null`
+- `releases` (`Map<UpdatePlatform, UpdateRelease>`): newest matching release per platform (`version`, `url` of the release page)
+- `errors` (`Map<UpdatePlatform, String>`): short reason per platform that failed or had no matching release
 
-And:
-
-- `hasUpdate()` → `true` when `latestVersion` exists.
+Both maps are immutable, contain only queried platforms and never hold `null` values. `hasUpdate()` is `true` when `latestVersion` exists.
 
 ### Example (UpdateChecker)
 
 ```java
-UpdateChecker checker = new UpdateChecker(
-    "PermaClicker-UpdateChecker",
-    "permaclicker-mod",
-    "permaclicker-mod",
-    UpdateReleaseChannel.BETA,
-    true,
-    "1.21.11"
-);
-
-UpdateResult result = checker.check("1.2.0");
-if (result.hasUpdate()) {
-    String latest = result.latestVersion();
-    // notify user
-}
+CompletableFuture.runAsync(() -> {
+    UpdateResult result = new UpdateChecker(
+            "MyMod/1.2.0 (+https://example.com)",
+            "my-mod",
+            "1234567",
+            UpdateReleaseChannel.BETA,
+            SharedConstants.getCurrentVersion().name(),
+            UpdateLoader.FABRIC)
+        .check("1.2.0");
+    result.errors().forEach((platform, reason) -> LOGGER.info("{} unavailable: {}", platform, reason));
+    if (result.hasUpdate()) {
+        UpdateRelease modrinth = result.releases().get(UpdatePlatform.MODRINTH);
+        // notify the player on the main thread
+    }
+});
 ```
 
----
+### Privacy
 
-## 3) `LangLoader`
-
-Path:
-
-- `.../src/main/java/net/kroet/turtlelib/LangLoader/LangLoader.java`
-
-### Purpose (LangLoader)
-
-Synchronizes and loads locale files as `Properties` from:
-
-- bundled resources (`lang/<locale>.properties`)
-- optional data directory (for example `config/<modid>/lang`)
-
-### Expected file names
-
-- Format: `xx_YY.properties` (for example `en_US.properties`, `de_DE.properties`)
-- Fallback locale: `en_US`
-
-### Public API (LangLoader)
-
-- `List<String> getBundledLocales(Class<?> resourceAnchor)`
-- `List<String> getAvailableLocales(Class<?> resourceAnchor, Path langDir)`
-- `void ensureBundledLocales(Class<?> resourceAnchor, Path langDir)`
-- `List<String> syncLocale(Class<?> resourceAnchor, Path langDir, String locale)`
-- `Properties loadLocale(Class<?> resourceAnchor, Path langDir, String locale)`
-- `Properties loadLocaleResource(Class<?> resourceAnchor, String locale)`
-
-### Behavior
-
-- Missing keys from defaults are appended to the target file.
-- Locale normalization supports values such as `de-DE` → `de_DE`.
-- If no locale is found, `en_US` is used.
-
-### Example (LangLoader)
-
-```java
-Path langDir = gameDir.resolve("config").resolve("permaclicker").resolve("lang");
-
-LangLoader.ensureBundledLocales(PermaClicker.class, langDir);
-Properties messages = LangLoader.loadLocale(PermaClicker.class, langDir, "de_DE");
-
-String text = messages.getProperty("permaclicker.update.available", "Update available");
-```
-
----
-
-## 4) `MessageService`
-
-Path:
-
-- `.../src/main/java/net/kroet/turtlelib/MessageService/MessageService.java`
-
-### Purpose (MessageService)
-
-- load and cache locale messages
-- resolve prefix placeholders (`<prefix>`, `<prefix_label>`)
-- apply replacement placeholders (`<name>` / `{name}`)
-- render formatted/plain strings for UI/chat pipelines
-
-### Typical usage
-
-1. Create `MessageService(resourceAnchor, langDir, defaultPrefixRaw, defaultPrefixLabel)`.
-2. Call `load("en_US")` (or selected locale).
-3. Render with `component(...)`, `format(...)`, `plain(...)`.
-
-### Example (MessageService)
-
-```java
-MessageService messages = new MessageService(PermaClicker.class, langDir, "[<prefix_label>]", "PermaClicker");
-messages.load("de_DE");
-
-String line = messages.format("permaclicker.update.available", Map.of("version", "1.2.3"));
-```
+Every request reveals the player's IP address, the user agent (mod name and version), the Minecraft version, the loader and the project ID to the queried service. Consumer mods should document this and offer a switch to disable the check.
 
 ---
 
@@ -221,7 +133,7 @@ String line = messages.format("permaclicker.update.available", Map.of("version",
 
 1. Keep direct helper usage behind small facades/adapters.
 2. Keep version/update logic centralized and reusable.
-3. Keep localization stable via `LangLoader` + `MessageService` with matching key sets.
+3. Translate player-facing text with Minecraft's own lang files (`assets/<modid>/lang/*.json`).
 4. Isolate loader-specific bootstrap code from helper logic.
 
 This keeps domain logic loader-independent, while only environment wiring differs.
